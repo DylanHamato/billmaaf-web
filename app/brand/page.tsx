@@ -533,7 +533,57 @@ export default function BrandPortalPage() {
             ✓ {statusToast}
           </div>
         )}
+        {/* Live Submitted Bills Queue */}
+        <div className="mb-8 bg-[#14141C] border border-pink-500/20 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                Live Submitted Bills Queue ({liveBills.length})
+              </h2>
+              <p className="text-xs text-gray-400">
+                Verified user bills currently waiting in Supabase for brand or creator relief.
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-300 text-[11px] font-semibold">
+              Live in Deck
+            </span>
+          </div>
 
+          {liveBills.length === 0 ? (
+            <div className="bg-[#0D0D12] border border-white/5 rounded-xl p-4 text-center text-xs text-gray-400">
+              No pending bills waiting in the queue right now.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {liveBills.map((bill) => (
+                <div
+                  key={bill.id}
+                  className="bg-[#0D0D12] border border-white/10 rounded-xl p-4 flex flex-col justify-between gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-semibold">
+                      {bill.category}
+                    </span>
+                    <span className="text-[11px] font-mono text-gray-500">
+                      {bill.id}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-lg font-extrabold text-white">
+                      ₹{Number(bill.amount).toLocaleString("en-IN")}
+                    </div>
+                    <div className="text-xs text-amber-200 font-medium">
+                      {bill.provider}
+                    </div>
+                    <div className="text-[11px] text-gray-400 mt-0.5">
+                      Beneficiary: {bill.customer_name || "Verified User"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Launch Campaign Form */}
           <div className="lg:col-span-5">
