@@ -396,7 +396,72 @@ export default function BrandPortalPage() {
       setBusyId(null);
     }
   };
+  const handleSponsorSpecificBill = async (bill: LiveBill) => {
+    const activeCampaign = campaigns.find(
+      (c) =>
+        c.status === "active" &&
+        c.selectedUtilities.includes(bill.category) &&
+        c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
+    );
 
+    if (!activeCampaign) {
+      setErrorMsg(
+        `No active campaign covers ${bill.category} within its remaining escrow budget for ₹${Number(bill.amount).toLocaleString("en-IN")}.`
+      );
+      return;
+    }
+
+    setBusyId(bill.id);
+    setErrorMsg(null);
+    setStatusToast(null);
+
+    const supabase = createClient();
+    const utr = `BBPS${Math.floor(10000000 + Math.random() * 90000000)}`;
+    const nowText = new Date().toLocaleTimeString("en-IN", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+    try {
+      const { error: billErr } = await supabase
+        .from("bills")
+        .update({
+          status: "Cleared",
+          sponsor_name: activeCampaign.brandName,
+          sponsor_type: "Brand",
+          utr,
+          cleared_at: `Today, ${nowText}`,
+        })
+        .eq("id", bill.id);
+
+      if (billErr) throw new Error(billErr.message);
+
+      const { error: payoutErr } = await supabase.from("brand_payouts").insert({
+        id: `BM-${Date.now()}`,
+        campaign_id: activeCampaign.id,
+        beneficiary: bill.customer_name || "Verified User",
+        utility: bill.category,
+        provider: bill.provider,
+        city: activeCampaign.city,
+        amount: bill.amount,
+        time_label: `Today, ${nowText} (Direct Brand Pool)`,
+        utr,
+      });
+
+      if (payoutErr) throw new Error(payoutErr.message);
+
+      setStatusToast(
+        `Cleared ₹${Number(bill.amount).toLocaleString("en-IN")} (${bill.provider}) via ${activeCampaign.brandName} • UTR: ${utr}`
+      );
+      await loadData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to sponsor bill."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
   const handleExportCsv = (campaign: BrandCampaign) => {
     const headers = [
       "Payout ID",
@@ -579,7 +644,16 @@ export default function BrandPortalPage() {
                       Beneficiary: {bill.customer_name || "Verified User"}
                     </div>
                   </div>
+                  <button
+                      type="button"
+                      onClick={() => handleSponsorSpecificBill(bill)}
+                      disabled={busyId === bill.id}
+                      className="mt-2 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#D9468F] to-[#F59E0B] hover:opacity-90 disabled:opacity-40 text-white text-xs font-bold transition"
+                    >
+                      {busyId === bill.id ? "Sponsoring..." : "⚡ Sponsor This Bill"}
+                    </button>
                 </div>
+
               ))}
             </div>
           )}
