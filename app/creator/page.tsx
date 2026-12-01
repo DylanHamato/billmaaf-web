@@ -142,7 +142,7 @@ export default function CreatorPortalPage() {
         isLiveUserBill: true,
       }));
 
-      setDeck([...liveUserBills, ...FALLBACK_DEMO_BILLS]);
+      setDeck(liveUserBills);
 
       // 2. Fetch active brand campaigns & their payouts from Supabase
       const { data: campaignRows } = await supabase
