@@ -1,5 +1,5 @@
 import Link from "next/link";
-
+import LiveImpactBar from "./components/LiveImpactBar";
 export default function Home() {
   return (
     <div className="min-h-screen bg-[#0D0D12] text-white font-sans selection:bg-pink-500/30">
@@ -48,7 +48,7 @@ export default function Home() {
           A revolutionary swiping platform connecting real-world utility bill relief, corporate sponsorships, and community-driven verification.
         </p>
       </header>
-
+      <LiveImpactBar />
       {/* 3 Portal Cards */}
       <main className="max-w-6xl mx-auto px-6 pb-20">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
