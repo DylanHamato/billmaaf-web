@@ -62,7 +62,7 @@ export default function BrandPortalPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<string | null>(null);
-
+  const [selectedCampaignByBill, setSelectedCampaignByBill] = useState<Record<string, string>>({});
   // Create Campaign Form State
   const [brandName, setBrandName] = useState("");
   const [budget, setBudget] = useState("25000");
@@ -397,12 +397,16 @@ export default function BrandPortalPage() {
     }
   };
   const handleSponsorSpecificBill = async (bill: LiveBill) => {
-    const activeCampaign = campaigns.find(
-      (c) =>
-        c.status === "active" &&
-        c.selectedUtilities.includes(bill.category) &&
-        c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
-    );
+    const eligibleCampaigns = campaigns.filter(
+    (c) =>
+      c.status === "active" &&
+      c.selectedUtilities.includes(bill.category) &&
+      c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
+  );
+
+  const chosenId = selectedCampaignByBill[bill.id];
+  const activeCampaign =
+    eligibleCampaigns.find((c) => c.id === chosenId) || eligibleCampaigns[0];
 
     if (!activeCampaign) {
       setErrorMsg(
@@ -644,6 +648,50 @@ export default function BrandPortalPage() {
                       Beneficiary: {bill.customer_name || "Verified User"}
                     </div>
                   </div>
+                  <select
+                      value={
+                        selectedCampaignByBill[bill.id] ||
+                        campaigns.find(
+                          (c) =>
+                            c.status === "active" &&
+                            c.selectedUtilities.includes(bill.category) &&
+                            c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
+                        )?.id ||
+                        ""
+                      }
+                      onChange={(e) =>
+                        setSelectedCampaignByBill((prev) => ({
+                          ...prev,
+                          [bill.id]: e.target.value,
+                        }))
+                      }
+                      className="mt-3 w-full rounded-xl bg-[#0D0D12] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D9468F]"
+                    >
+                      {campaigns
+                        .filter(
+                          (c) =>
+                            c.status === "active" &&
+                            c.selectedUtilities.includes(bill.category) &&
+                            c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
+                        )
+                        .map((c) => {
+                          const rem =
+                            c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0);
+                          return (
+                            <option key={c.id} value={c.id}>
+                              {c.brandName} (₹{rem.toLocaleString("en-IN")} left)
+                            </option>
+                          );
+                        })}
+                      {campaigns.filter(
+                        (c) =>
+                          c.status === "active" &&
+                          c.selectedUtilities.includes(bill.category) &&
+                          c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
+                      ).length === 0 && (
+                        <option value="">No eligible active pool</option>
+                      )}
+                    </select>
                   <button
                       type="button"
                       onClick={() => handleSponsorSpecificBill(bill)}
