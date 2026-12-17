@@ -95,7 +95,7 @@ export default function LiveImpactBar() {
         </div>
 
         <div className="bg-[#14141C] border border-white/10 rounded-2xl p-4 text-center">
-          <div className="text-xs text-gray-400">Active Escrow Pool</div>
+          <div className="text-xs text-gray-400">Active Relief Pool</div>
           <div className="text-2xl font-extrabold text-white mt-1">
             {loading ? "—" : `₹${stats.activeEscrow.toLocaleString("en-IN")}`}
           </div>

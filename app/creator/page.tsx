@@ -208,7 +208,7 @@ export default function CreatorPortalPage() {
     let sponsorType: "Brand" | "Creator" = "Creator";
 
     try {
-      // 1. If funded via an active Brand Escrow pool, log payout in Supabase
+      // 1. If funded via an active Brand Relief pool, log payout in Supabase
       if (fundingSource !== "CREATOR_SELF") {
         const chosenBrand = activeBrands.find((b) => b.id === fundingSource);
         if (chosenBrand) {
@@ -337,7 +337,7 @@ export default function CreatorPortalPage() {
                 const rem = Math.max(0, brand.budget - spent);
                 return (
                   <option key={brand.id} value={brand.id}>
-                    Brand Escrow: {brand.brandName} (₹{rem.toLocaleString("en-IN")} left)
+                    Brand Pool: {brand.brandName} (₹{rem.toLocaleString("en-IN")} left)
                   </option>
                 );
               })}

@@ -14,9 +14,9 @@ const CITY_OPTIONS = [
   "Hyderabad",
 ];
 const PAYMENT_METHODS = [
-  "Corporate UPI / IMPS",
-  "NEFT / RTGS Escrow Wire",
-  "RazorpayX Nodal Account",
+  "Direct UPI / BBPS Payout",
+  "Campaign Invoice (NEFT / IMPS)",
+  "Pilot Pledge (Pay-As-You-Clear)",
 ] as const;
 
 type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -62,7 +62,10 @@ export default function BrandPortalPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<string | null>(null);
-  const [selectedCampaignByBill, setSelectedCampaignByBill] = useState<Record<string, string>>({});
+  const [selectedCampaignByBill, setSelectedCampaignByBill] = useState<
+    Record<string, string>
+  >({});
+
   // Create Campaign Form State
   const [brandName, setBrandName] = useState("");
   const [budget, setBudget] = useState("25000");
@@ -75,15 +78,21 @@ export default function BrandPortalPage() {
   ]);
   const [creating, setCreating] = useState(false);
 
-  // Funding Modal State
-  const [fundingCampaign, setFundingCampaign] = useState<BrandCampaign | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS[0]);
+  // Pool Activation Modal State
+  const [fundingCampaign, setFundingCampaign] = useState<BrandCampaign | null>(
+    null
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    PAYMENT_METHODS[0]
+  );
   const [payerAccount, setPayerAccount] = useState("");
   const [senderIfsc, setSenderIfsc] = useState("");
   const [depositRef, setDepositRef] = useState("");
   const [accountVerified, setAccountVerified] = useState(false);
   const [verifyingAccount, setVerifyingAccount] = useState(false);
-  const [verifiedHolderName, setVerifiedHolderName] = useState<string | null>(null);
+  const [verifiedHolderName, setVerifiedHolderName] = useState<string | null>(
+    null
+  );
   const [modalError, setModalError] = useState<string | null>(null);
   const [confirmedTransfer, setConfirmedTransfer] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -179,23 +188,25 @@ export default function BrandPortalPage() {
     setModalError(null);
     const cleaned = payerAccount.trim();
 
-    if (paymentMethod === "Corporate UPI / IMPS") {
+    if (paymentMethod === "Direct UPI / BBPS Payout") {
       if (!cleaned.includes("@") || cleaned.length < 5) {
-        setModalError("Enter a valid Corporate UPI ID (e.g., treasury@company).");
+        setModalError("Enter a valid Sponsor UPI ID (e.g., finance@brand).");
         return;
       }
-    } else if (paymentMethod === "NEFT / RTGS Escrow Wire") {
+    } else if (paymentMethod === "Campaign Invoice (NEFT / IMPS)") {
       if (!/^\d{9,18}$/.test(cleaned)) {
-        setModalError("Enter a valid 9–18 digit corporate bank account number.");
+        setModalError("Enter a valid 9–18 digit bank account number.");
         return;
       }
       if (!/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(senderIfsc.trim())) {
-        setModalError("Enter a valid 11-character IFSC code (e.g., HDFC0000240).");
+        setModalError("Enter a valid 11-character IFSC code (e.g., SBIN0000300).");
         return;
       }
-    } else if (paymentMethod === "RazorpayX Nodal Account") {
-      if (cleaned.length < 6) {
-        setModalError("Enter a valid RazorpayX Account ID (e.g., acc_RzpX928104).");
+    } else if (paymentMethod === "Pilot Pledge (Pay-As-You-Clear)") {
+      if (!cleaned.includes("@") || !cleaned.includes(".")) {
+        setModalError(
+          "Enter a valid sponsor contact email (e.g., partnerships@brand.com)."
+        );
         return;
       }
     }
@@ -205,18 +216,18 @@ export default function BrandPortalPage() {
       setVerifyingAccount(false);
       setAccountVerified(true);
       setVerifiedHolderName(
-        `${fundingCampaign?.brandName || "Corporate"} Treasury Account`
+        `${fundingCampaign?.brandName || "Sponsor"} Pilot Profile`
       );
-    }, 500);
+    }, 400);
   };
 
   const handleFillSampleRef = () => {
     const prefix =
-      paymentMethod === "Corporate UPI / IMPS"
-        ? "UPI4334"
-        : paymentMethod === "NEFT / RTGS Escrow Wire"
-        ? "ICICN26"
-        : "RZPXPAY";
+      paymentMethod === "Direct UPI / BBPS Payout"
+        ? "PILOTUPI"
+        : paymentMethod === "Campaign Invoice (NEFT / IMPS)"
+        ? "PILOTINV"
+        : "PILOTPLG";
     setDepositRef(`${prefix}${Math.floor(100000 + Math.random() * 900000)}`);
     setModalError(null);
   };
@@ -261,7 +272,9 @@ export default function BrandPortalPage() {
       if (error) throw new Error(error.message);
 
       setBrandName("");
-      setStatusToast(`Draft campaign "${brandName.trim()}" created. Fund escrow to activate.`);
+      setStatusToast(
+        `Draft campaign "${brandName.trim()}" created. Activate the relief pool to go live.`
+      );
       await loadData();
     } catch (err) {
       setErrorMsg(
@@ -272,23 +285,25 @@ export default function BrandPortalPage() {
     }
   };
 
-  const handleFundEscrow = async () => {
+  const handleActivatePool = async () => {
     if (!fundingCampaign) return;
     setModalError(null);
 
     if (!accountVerified) {
-      setModalError("Please verify your sending account before confirming.");
+      setModalError("Please validate your sponsor details before activating.");
       return;
     }
 
     const cleanedRef = depositRef.trim().toUpperCase();
     if (cleanedRef.length < 8) {
-      setModalError("Enter a valid UTR / Transaction Reference ID (at least 8 characters).");
+      setModalError(
+        "Enter a valid Reference / Pledge ID (at least 8 characters)."
+      );
       return;
     }
 
     if (!confirmedTransfer) {
-      setModalError("Please check the corporate transfer confirmation box.");
+      setModalError("Please check the sponsorship confirmation box.");
       return;
     }
 
@@ -298,7 +313,7 @@ export default function BrandPortalPage() {
 
     const supabase = createClient();
     const maskedAccount =
-      paymentMethod === "NEFT / RTGS Escrow Wire"
+      paymentMethod === "Campaign Invoice (NEFT / IMPS)"
         ? `A/C ****${payerAccount.trim().slice(-4)} (${senderIfsc.trim().toUpperCase()})`
         : payerAccount.trim();
 
@@ -315,13 +330,13 @@ export default function BrandPortalPage() {
       if (error) throw new Error(error.message);
 
       setStatusToast(
-        `${fundingCampaign.brandName} escrow verified & funded (${cleanedRef}) — now live in Creator Deck!`
+        `${fundingCampaign.brandName} relief pool activated (${cleanedRef}) — now live in Creator Deck!`
       );
       closeFundingModal();
       await loadData();
     } catch (err) {
       setModalError(
-        err instanceof Error ? err.message : "Failed to fund campaign escrow."
+        err instanceof Error ? err.message : "Failed to activate relief pool."
       );
     } finally {
       setBusyId(null);
@@ -396,21 +411,22 @@ export default function BrandPortalPage() {
       setBusyId(null);
     }
   };
+
   const handleSponsorSpecificBill = async (bill: LiveBill) => {
     const eligibleCampaigns = campaigns.filter(
-    (c) =>
-      c.status === "active" &&
-      c.selectedUtilities.includes(bill.category) &&
-      c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
-  );
+      (c) =>
+        c.status === "active" &&
+        c.selectedUtilities.includes(bill.category) &&
+        c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
+    );
 
-  const chosenId = selectedCampaignByBill[bill.id];
-  const activeCampaign =
-    eligibleCampaigns.find((c) => c.id === chosenId) || eligibleCampaigns[0];
+    const chosenId = selectedCampaignByBill[bill.id];
+    const activeCampaign =
+      eligibleCampaigns.find((c) => c.id === chosenId) || eligibleCampaigns[0];
 
     if (!activeCampaign) {
       setErrorMsg(
-        `No active campaign covers ${bill.category} within its remaining escrow budget for ₹${Number(bill.amount).toLocaleString("en-IN")}.`
+        `No active campaign covers ${bill.category} within its remaining campaign budget for ₹${Number(bill.amount).toLocaleString("en-IN")}.`
       );
       return;
     }
@@ -466,6 +482,7 @@ export default function BrandPortalPage() {
       setBusyId(null);
     }
   };
+
   const handleExportCsv = (campaign: BrandCampaign) => {
     const headers = [
       "Payout ID",
@@ -495,12 +512,12 @@ export default function BrandPortalPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${campaign.brandName.toLowerCase().replace(/\s+/g, "-")}-csr-ledger.csv`;
+    a.download = `${campaign.brandName.toLowerCase().replace(/\s+/g, "-")}-impact-ledger.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const totalEscrow = campaigns
+  const totalActivePool = campaigns
     .filter((c) => c.status === "active")
     .reduce((sum, c) => sum + c.budget, 0);
   const totalDisbursed = campaigns.reduce(
@@ -512,11 +529,7 @@ export default function BrandPortalPage() {
     0
   );
 
-  const virtualAccountNumber = fundingCampaign
-    ? `BMESCROW${fundingCampaign.id.replace(/\D/g, "").padStart(6, "0")}`
-    : "BMESCROW000001";
-
-  const canConfirmEscrow =
+  const canConfirmActivation =
     accountVerified &&
     depositRef.trim().length >= 8 &&
     confirmedTransfer &&
@@ -527,12 +540,15 @@ export default function BrandPortalPage() {
       <div className="max-w-5xl mx-auto">
         {/* Top Nav */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <Link href="/" className="text-sm text-gray-400 hover:text-white transition">
+          <Link
+            href="/"
+            className="text-sm text-gray-400 hover:text-white transition"
+          >
             ← Back to BillMaaf
           </Link>
           <div className="flex items-center gap-3">
             <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-              ● LIVE CLOUD ESCROW
+              ● PILOT RELIEF PORTAL
             </span>
             <Link
               href="/creator"
@@ -552,7 +568,8 @@ export default function BrandPortalPage() {
               </span>
             </h1>
             <p className="text-gray-400 text-sm mt-1">
-              Fund verified utility bill relief pools, connect them to Creator livestreams, and track every BBPS UTR in real time.
+              Launch verified utility bill relief pools, pair them with Creator
+              drops, and export every BBPS / UPI payout UTR in real time.
             </p>
           </div>
           <button
@@ -566,9 +583,9 @@ export default function BrandPortalPage() {
         {/* Top KPI Bar */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="bg-[#14141C] border border-white/10 rounded-2xl p-4">
-            <div className="text-xs text-gray-400">Active Escrow Pool</div>
+            <div className="text-xs text-gray-400">Active Relief Pool</div>
             <div className="text-2xl font-extrabold text-white mt-1">
-              ₹{totalEscrow.toLocaleString("en-IN")}
+              ₹{totalActivePool.toLocaleString("en-IN")}
             </div>
           </div>
           <div className="bg-[#14141C] border border-white/10 rounded-2xl p-4">
@@ -602,6 +619,7 @@ export default function BrandPortalPage() {
             ✓ {statusToast}
           </div>
         )}
+
         {/* Live Submitted Bills Queue */}
         <div className="mb-8 bg-[#14141C] border border-pink-500/20 rounded-2xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -610,7 +628,8 @@ export default function BrandPortalPage() {
                 Live Submitted Bills Queue ({liveBills.length})
               </h2>
               <p className="text-xs text-gray-400">
-                Verified user bills currently waiting in Supabase for brand or creator relief.
+                Verified user bills currently waiting in Supabase for brand or
+                creator relief.
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-300 text-[11px] font-semibold">
@@ -649,63 +668,70 @@ export default function BrandPortalPage() {
                     </div>
                   </div>
                   <select
-                      value={
-                        selectedCampaignByBill[bill.id] ||
-                        campaigns.find(
-                          (c) =>
-                            c.status === "active" &&
-                            c.selectedUtilities.includes(bill.category) &&
-                            c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
-                        )?.id ||
-                        ""
-                      }
-                      onChange={(e) =>
-                        setSelectedCampaignByBill((prev) => ({
-                          ...prev,
-                          [bill.id]: e.target.value,
-                        }))
-                      }
-                      className="mt-3 w-full rounded-xl bg-[#0D0D12] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D9468F]"
-                    >
-                      {campaigns
-                        .filter(
-                          (c) =>
-                            c.status === "active" &&
-                            c.selectedUtilities.includes(bill.category) &&
-                            c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
-                        )
-                        .map((c) => {
-                          const rem =
-                            c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0);
-                          return (
-                            <option key={c.id} value={c.id}>
-                              {c.brandName} (₹{rem.toLocaleString("en-IN")} left)
-                            </option>
-                          );
-                        })}
-                      {campaigns.filter(
+                    value={
+                      selectedCampaignByBill[bill.id] ||
+                      campaigns.find(
                         (c) =>
                           c.status === "active" &&
                           c.selectedUtilities.includes(bill.category) &&
-                          c.budget - c.payouts.reduce((sum, p) => sum + p.amount, 0) >= bill.amount
-                      ).length === 0 && (
-                        <option value="">No eligible active pool</option>
-                      )}
-                    </select>
+                          c.budget -
+                            c.payouts.reduce((sum, p) => sum + p.amount, 0) >=
+                            bill.amount
+                      )?.id ||
+                      ""
+                    }
+                    onChange={(e) =>
+                      setSelectedCampaignByBill((prev) => ({
+                        ...prev,
+                        [bill.id]: e.target.value,
+                      }))
+                    }
+                    className="mt-3 w-full rounded-xl bg-[#0D0D12] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#D9468F]"
+                  >
+                    {campaigns
+                      .filter(
+                        (c) =>
+                          c.status === "active" &&
+                          c.selectedUtilities.includes(bill.category) &&
+                          c.budget -
+                            c.payouts.reduce((sum, p) => sum + p.amount, 0) >=
+                            bill.amount
+                      )
+                      .map((c) => {
+                        const rem =
+                          c.budget -
+                          c.payouts.reduce((sum, p) => sum + p.amount, 0);
+                        return (
+                          <option key={c.id} value={c.id}>
+                            {c.brandName} (₹{rem.toLocaleString("en-IN")} left)
+                          </option>
+                        );
+                      })}
+                    {campaigns.filter(
+                      (c) =>
+                        c.status === "active" &&
+                        c.selectedUtilities.includes(bill.category) &&
+                        c.budget -
+                          c.payouts.reduce((sum, p) => sum + p.amount, 0) >=
+                          bill.amount
+                    ).length === 0 && (
+                      <option value="">No eligible active pool</option>
+                    )}
+                  </select>
                   <button
-                      type="button"
-                      onClick={() => handleSponsorSpecificBill(bill)}
-                      disabled={busyId === bill.id}
-                      className="mt-2 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#D9468F] to-[#F59E0B] hover:opacity-90 disabled:opacity-40 text-white text-xs font-bold transition"
-                    >
-                      {busyId === bill.id ? "Sponsoring..." : "⚡ Sponsor This Bill"}
-                    </button>
+                    type="button"
+                    onClick={() => handleSponsorSpecificBill(bill)}
+                    disabled={busyId === bill.id}
+                    className="mt-2 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#D9468F] to-[#F59E0B] hover:opacity-90 disabled:opacity-40 text-white text-xs font-bold transition"
+                  >
+                    {busyId === bill.id ? "Sponsoring..." : "⚡ Sponsor This Bill"}
+                  </button>
                 </div>
-
               ))}
             </div>
           )}
         </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Launch Campaign Form */}
           <div className="lg:col-span-5">
@@ -714,20 +740,23 @@ export default function BrandPortalPage() {
               className="bg-[#14141C] border border-purple-500/20 rounded-2xl p-6 space-y-5 shadow-xl sticky top-6"
             >
               <div>
-                <h2 className="text-lg font-bold text-white">Launch Relief Pool</h2>
+                <h2 className="text-lg font-bold text-white">
+                  Launch Relief Pool
+                </h2>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  Configure your brand budget and eligible utility categories.
+                  Configure your sponsorship budget and eligible utility
+                  categories.
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-300 mb-1.5">
-                  Brand / CSR Foundation Name
+                  Brand / Sponsor Name
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Acme India Foundation"
+                  placeholder="e.g. Your Brand or Community Fund"
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
                   className="w-full bg-[#0D0D12] border border-gray-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500"
@@ -737,7 +766,7 @@ export default function BrandPortalPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-300 mb-1.5">
-                    Escrow Budget (₹)
+                    Campaign Budget (₹)
                   </label>
                   <input
                     type="number"
@@ -811,9 +840,12 @@ export default function BrandPortalPage() {
             ) : campaigns.length === 0 ? (
               <div className="bg-[#14141C] border border-white/10 rounded-2xl p-10 text-center space-y-2">
                 <div className="text-3xl">🏢</div>
-                <h3 className="text-base font-bold text-white">No Brand Campaigns Yet</h3>
+                <h3 className="text-base font-bold text-white">
+                  No Brand Campaigns Yet
+                </h3>
                 <p className="text-xs text-gray-400 max-w-sm mx-auto">
-                  Create your first campaign on the left and fund its escrow to unlock Brand Escrow sponsorship inside the Creator Deck.
+                  Create your first campaign on the left and activate its relief
+                  pool to unlock Brand Sponsorship inside the Creator Deck.
                 </p>
               </div>
             ) : (
@@ -836,11 +868,11 @@ export default function BrandPortalPage() {
                         <div className="flex flex-wrap items-center gap-2 mb-1">
                           {campaign.status === "active" ? (
                             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">
-                              ● ACTIVE ESCROW
+                              ● ACTIVE POOL
                             </span>
                           ) : (
                             <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-bold">
-                              ⏳ PENDING ESCROW
+                              ⏳ DRAFT POOL
                             </span>
                           )}
                           <span className="text-[11px] text-gray-500 font-mono">
@@ -854,20 +886,22 @@ export default function BrandPortalPage() {
                           {campaign.brandName}
                         </h3>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          Covers: {campaign.selectedUtilities.join(", ")} • Created{" "}
-                          {campaign.createdAt}
+                          Covers: {campaign.selectedUtilities.join(", ")} •
+                          Created {campaign.createdAt}
                         </p>
                       </div>
 
                       <div className="text-right">
-                        <div className="text-xs text-gray-400">Escrow Budget</div>
+                        <div className="text-xs text-gray-400">
+                          Campaign Budget
+                        </div>
                         <div className="text-2xl font-extrabold text-white">
                           ₹{campaign.budget.toLocaleString("en-IN")}
                         </div>
                       </div>
                     </div>
 
-                    {/* Escrow Progress */}
+                    {/* Pool Progress */}
                     {campaign.status === "active" ? (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between text-xs">
@@ -895,7 +929,7 @@ export default function BrandPortalPage() {
 
                         <div className="text-[11px] text-gray-400 flex flex-wrap items-center justify-between gap-2">
                           <span>
-                            Escrow Ref:{" "}
+                            Activation Ref:{" "}
                             <strong className="font-mono text-amber-300">
                               {campaign.escrowRef}
                             </strong>{" "}
@@ -921,7 +955,7 @@ export default function BrandPortalPage() {
                               onClick={() => handleExportCsv(campaign)}
                               className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-gray-300 hover:text-white text-xs font-semibold transition"
                             >
-                              ↓ Export CSR CSV
+                              ↓ Export Impact CSV
                             </button>
                           )}
                         </div>
@@ -929,13 +963,15 @@ export default function BrandPortalPage() {
                     ) : (
                       <div className="bg-[#0D0D12] border border-amber-500/20 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                         <div className="text-xs text-gray-300">
-                          Deposit ₹{campaign.budget.toLocaleString("en-IN")} into BBPS Escrow to activate this pool for live relief.
+                          Confirm your ₹{campaign.budget.toLocaleString("en-IN")}{" "}
+                          pilot sponsorship commitment to activate this pool for
+                          live bill relief.
                         </div>
                         <button
                           onClick={() => openFundingModal(campaign)}
                           className="px-4 py-2 rounded-full bg-amber-500 text-black font-bold text-xs hover:bg-amber-400 transition"
                         >
-                          Fund Escrow &amp; Activate →
+                          Activate Pool →
                         </button>
                       </div>
                     )}
@@ -944,7 +980,7 @@ export default function BrandPortalPage() {
                     {campaign.payouts.length > 0 && (
                       <div className="pt-4 border-t border-white/10 space-y-2.5">
                         <div className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
-                          Verified BBPS Payout Ledger ({campaign.payouts.length})
+                          Verified Payout Ledger ({campaign.payouts.length})
                         </div>
                         <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                           {campaign.payouts.map((p) => (
@@ -983,7 +1019,7 @@ export default function BrandPortalPage() {
         </div>
       </div>
 
-      {/* Upgraded Escrow Funding & Account Verification Modal */}
+      {/* Pilot Sponsorship Activation Modal */}
       {fundingCampaign && (
         <div
           className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50"
@@ -996,9 +1032,12 @@ export default function BrandPortalPage() {
             {/* Modal Header */}
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold text-white">Fund BBPS Escrow</h3>
+                <h3 className="text-lg font-bold text-white">
+                  Activate Pilot Relief Pool
+                </h3>
                 <p className="text-[11px] text-gray-400">
-                  Transfer funds to the nodal escrow below and verify your source account.
+                  Choose how your brand will settle verified utility bills and
+                  log your campaign reference.
                 </p>
               </div>
               <button
@@ -1012,23 +1051,25 @@ export default function BrandPortalPage() {
             {/* Campaign Summary */}
             <div className="bg-[#0D0D12] border border-white/10 rounded-xl p-4 flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-gray-400">Campaign ({fundingCampaign.id})</div>
+                <div className="text-[11px] text-gray-400">
+                  Campaign ({fundingCampaign.id})
+                </div>
                 <div className="text-sm font-bold text-white mt-0.5">
                   {fundingCampaign.brandName}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-gray-400">Deposit Amount</div>
+                <div className="text-[11px] text-gray-400">Committed Budget</div>
                 <div className="text-xl font-extrabold text-amber-300">
                   ₹{fundingCampaign.budget.toLocaleString("en-IN")}
                 </div>
               </div>
             </div>
 
-            {/* Step 1: Select Funding Rail */}
+            {/* Step 1: Select Settlement Mode */}
             <div>
               <label className="block text-xs font-semibold text-gray-300 mb-2">
-                1. Select Funding Rail
+                1. Select Sponsorship Settlement Mode
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {PAYMENT_METHODS.map((method) => (
@@ -1042,125 +1083,65 @@ export default function BrandPortalPage() {
                         : "bg-[#0D0D12] border-gray-800 text-gray-400 hover:border-gray-600"
                     }`}
                   >
-                    {method === "Corporate UPI / IMPS"
-                      ? "UPI / IMPS"
-                      : method === "NEFT / RTGS Escrow Wire"
-                      ? "NEFT / RTGS"
-                      : "RazorpayX Nodal"}
+                    {method === "Direct UPI / BBPS Payout"
+                      ? "Direct UPI / BBPS"
+                      : method === "Campaign Invoice (NEFT / IMPS)"
+                      ? "Campaign Invoice"
+                      : "Pilot Pledge"}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Step 2: BillMaaf Destination Escrow Details */}
+            {/* Step 2: Pilot Settlement Info */}
             <div className="bg-[#0D0D12] border border-amber-500/25 rounded-xl p-4 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  BillMaaf Escrow Destination ({paymentMethod})
+                  Pilot Settlement Flow ({paymentMethod})
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">
-                  RBI Nodal Compliant
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold whitespace-nowrap">
+                  Direct-to-Biller
                 </span>
               </div>
 
-              {paymentMethod === "Corporate UPI / IMPS" && (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between bg-[#14141C] rounded-lg px-3 py-2">
-                    <div>
-                      <div className="text-[10px] text-gray-400">Escrow UPI VPA</div>
-                      <div className="font-mono text-white font-semibold">
-                        escrow.billmaaf@icici
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyValue("vpa", "escrow.billmaaf@icici")}
-                      className="text-[11px] px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-amber-200"
-                    >
-                      {copiedField === "vpa" ? "Copied ✓" : "Copy"}
-                    </button>
+              <div className="flex items-center justify-between bg-[#14141C] rounded-lg px-3 py-2">
+                <div>
+                  <div className="text-[10px] text-gray-400">
+                    Campaign Tracking Code
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-gray-400 px-1">
-                    <span>Beneficiary: BillMaaf Relief Nodal Trust</span>
-                    <span>Memo: <strong className="text-white font-mono">{fundingCampaign.id}</strong></span>
+                  <div className="font-mono text-white font-semibold">
+                    {fundingCampaign.id}
                   </div>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => copyValue("memo", fundingCampaign.id)}
+                  className="text-[11px] px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-amber-200"
+                >
+                  {copiedField === "memo" ? "Copied ✓" : "Copy"}
+                </button>
+              </div>
 
-              {paymentMethod === "NEFT / RTGS Escrow Wire" && (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between bg-[#14141C] rounded-lg px-3 py-2">
-                    <div>
-                      <div className="text-[10px] text-gray-400">Dedicated Virtual Account No.</div>
-                      <div className="font-mono text-white font-semibold">
-                        {virtualAccountNumber}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyValue("va", virtualAccountNumber)}
-                      className="text-[11px] px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-amber-200"
-                    >
-                      {copiedField === "va" ? "Copied ✓" : "Copy"}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-[#14141C] rounded-lg px-3 py-2 flex items-center justify-between">
-                      <div>
-                        <div className="text-[10px] text-gray-400">IFSC Code</div>
-                        <div className="font-mono text-white font-semibold">ICIC0000104</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => copyValue("ifsc", "ICIC0000104")}
-                        className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-amber-200"
-                      >
-                        {copiedField === "ifsc" ? "✓" : "Copy"}
-                      </button>
-                    </div>
-                    <div className="bg-[#14141C] rounded-lg px-3 py-2">
-                      <div className="text-[10px] text-gray-400">Bank &amp; Beneficiary</div>
-                      <div className="text-white font-semibold truncate">ICICI Nodal • BillMaaf</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {paymentMethod === "RazorpayX Nodal Account" && (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between bg-[#14141C] rounded-lg px-3 py-2">
-                    <div>
-                      <div className="text-[10px] text-gray-400">RazorpayX Nodal Pool ID</div>
-                      <div className="font-mono text-white font-semibold">
-                        rzpx_nodal_billmaaf_01
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyValue("rzpx", "rzpx_nodal_billmaaf_01")}
-                      className="text-[11px] px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-amber-200"
-                    >
-                      {copiedField === "rzpx" ? "Copied ✓" : "Copy"}
-                    </button>
-                  </div>
-                  <div className="text-[11px] text-gray-400 px-1">
-                    Supports instant internal RazorpayX-to-RazorpayX escrow settlement with zero NEFT delay.
-                  </div>
-                </div>
-              )}
+              <p className="text-[11px] text-gray-400 px-1 leading-relaxed">
+                {paymentMethod === "Direct UPI / BBPS Payout"
+                  ? "Your team clears selected utility bills directly via BBPS / UPI during the pilot and records each transaction UTR in the live impact ledger."
+                  : paymentMethod === "Campaign Invoice (NEFT / IMPS)"
+                  ? "BillMaaf issues a formal pilot campaign invoice with verified bank details upon sponsor onboarding—no funds are collected through unverified links."
+                  : "Zero upfront transfer required. Commit your pilot budget cap now and settle verified utility bills on-demand as creators clear them."}
+              </p>
             </div>
 
-            {/* Step 3: Brand Sending Account Verification */}
+            {/* Step 3: Sponsor Details */}
             <div className="space-y-3">
               <label className="block text-xs font-semibold text-gray-300">
-                2. Verify Brand Sending Account
+                2. Validate Sponsor Contact / Payout Details
               </label>
 
-              {paymentMethod === "Corporate UPI / IMPS" && (
+              {paymentMethod === "Direct UPI / BBPS Payout" && (
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Corporate UPI ID (e.g. finance@brand)"
+                    placeholder="Sponsor UPI ID (e.g. finance@brand)"
                     value={payerAccount}
                     onChange={(e) => {
                       setPayerAccount(e.target.value);
@@ -1175,16 +1156,20 @@ export default function BrandPortalPage() {
                     disabled={verifyingAccount}
                     className="px-4 py-2.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-bold hover:bg-purple-500/30 transition"
                   >
-                    {verifyingAccount ? "Checking..." : accountVerified ? "Verified ✓" : "Verify VPA"}
+                    {verifyingAccount
+                      ? "Checking..."
+                      : accountVerified
+                      ? "Validated ✓"
+                      : "Validate VPA"}
                   </button>
                 </div>
               )}
 
-              {paymentMethod === "NEFT / RTGS Escrow Wire" && (
+              {paymentMethod === "Campaign Invoice (NEFT / IMPS)" && (
                 <div className="space-y-2">
                   <input
                     type="text"
-                    placeholder="Sender Corporate Bank A/C Number (9–18 digits)"
+                    placeholder="Sponsor Bank A/C Number (9–18 digits)"
                     value={payerAccount}
                     onChange={(e) => {
                       setPayerAccount(e.target.value.replace(/\D/g, ""));
@@ -1197,7 +1182,7 @@ export default function BrandPortalPage() {
                     <input
                       type="text"
                       maxLength={11}
-                      placeholder="Sender IFSC (e.g. HDFC0000240)"
+                      placeholder="Sender IFSC (e.g. SBIN0000300)"
                       value={senderIfsc}
                       onChange={(e) => {
                         setSenderIfsc(e.target.value.toUpperCase());
@@ -1212,24 +1197,28 @@ export default function BrandPortalPage() {
                       disabled={verifyingAccount}
                       className="px-4 py-2.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-bold hover:bg-purple-500/30 transition"
                     >
-                      {verifyingAccount ? "Checking..." : accountVerified ? "Verified ✓" : "Verify A/C"}
+                      {verifyingAccount
+                        ? "Checking..."
+                        : accountVerified
+                        ? "Validated ✓"
+                        : "Validate A/C"}
                     </button>
                   </div>
                 </div>
               )}
 
-              {paymentMethod === "RazorpayX Nodal Account" && (
+              {paymentMethod === "Pilot Pledge (Pay-As-You-Clear)" && (
                 <div className="flex gap-2">
                   <input
-                    type="text"
-                    placeholder="RazorpayX Account ID (e.g. acc_RzpX928104)"
+                    type="email"
+                    placeholder="Sponsor Email (e.g. partnerships@brand.com)"
                     value={payerAccount}
                     onChange={(e) => {
                       setPayerAccount(e.target.value);
                       setAccountVerified(false);
                       setVerifiedHolderName(null);
                     }}
-                    className="flex-1 bg-[#0D0D12] border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-pink-500"
+                    className="flex-1 bg-[#0D0D12] border border-gray-800 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-pink-500"
                   />
                   <button
                     type="button"
@@ -1237,41 +1226,47 @@ export default function BrandPortalPage() {
                     disabled={verifyingAccount}
                     className="px-4 py-2.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-bold hover:bg-purple-500/30 transition"
                   >
-                    {verifyingAccount ? "Linking..." : accountVerified ? "Linked ✓" : "Verify ID"}
+                    {verifyingAccount
+                      ? "Checking..."
+                      : accountVerified
+                      ? "Validated ✓"
+                      : "Validate Email"}
                   </button>
                 </div>
               )}
 
               {accountVerified && verifiedHolderName && (
                 <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2 text-[11px] text-emerald-300 flex items-center justify-between">
-                  <span>✓ Verified Account Holder: <strong>{verifiedHolderName}</strong></span>
-                  <span className="font-mono text-[10px]">KYC OK</span>
+                  <span>
+                    ✓ Sponsor Profile Ready: <strong>{verifiedHolderName}</strong>
+                  </span>
+                  <span className="font-mono text-[10px]">VALIDATED</span>
                 </div>
               )}
             </div>
 
-            {/* Step 4: UTR / Payment Reference */}
+            {/* Step 4: Reference / Pledge ID */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-gray-300">
-                  3. Enter Transfer UTR / Reference ID
+                  3. Enter Campaign / Payment Reference ID
                 </label>
                 <button
                   type="button"
                   onClick={handleFillSampleRef}
                   className="text-[11px] text-amber-300 hover:underline"
                 >
-                  Fill Demo UTR
+                  Generate Pilot Ref
                 </button>
               </div>
               <input
                 type="text"
                 placeholder={
-                  paymentMethod === "Corporate UPI / IMPS"
-                    ? "12-digit UPI UTR (e.g. UPI4334891204)"
-                    : paymentMethod === "NEFT / RTGS Escrow Wire"
-                    ? "Bank NEFT/RTGS UTR (e.g. ICICN26891204)"
-                    : "RazorpayX Payout/Transfer ID (e.g. RZPXPAY920144)"
+                  paymentMethod === "Direct UPI / BBPS Payout"
+                    ? "UPI / Pilot Reference (e.g. PILOTUPI891204)"
+                    : paymentMethod === "Campaign Invoice (NEFT / IMPS)"
+                    ? "Invoice / Transfer Ref (e.g. PILOTINV891204)"
+                    : "Pilot Pledge Code (e.g. PILOTPLG920144)"
                 }
                 value={depositRef}
                 onChange={(e) => setDepositRef(e.target.value)}
@@ -1279,7 +1274,7 @@ export default function BrandPortalPage() {
               />
             </div>
 
-            {/* Step 5: Mandatory Corporate Authorization Checkbox */}
+            {/* Step 5: Sponsor Confirmation Checkbox */}
             <label className="flex items-start gap-2.5 text-[11px] text-gray-300 bg-[#0D0D12] border border-white/10 rounded-xl p-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -1288,7 +1283,10 @@ export default function BrandPortalPage() {
                 className="mt-0.5 accent-pink-500"
               />
               <span>
-                I confirm ₹{fundingCampaign.budget.toLocaleString("en-IN")} has been remitted from our verified corporate/CSR account and authorize BillMaaf to disburse 100% directly to BBPS utility billers.
+                I confirm our pilot commitment of ₹
+                {fundingCampaign.budget.toLocaleString("en-IN")} for direct
+                utility bill relief and authorize BillMaaf to log verified BBPS
+                / UPI payouts under this campaign.
               </span>
             </label>
 
@@ -1297,13 +1295,13 @@ export default function BrandPortalPage() {
             )}
 
             <button
-              onClick={handleFundEscrow}
-              disabled={!canConfirmEscrow}
+              onClick={handleActivatePool}
+              disabled={!canConfirmActivation}
               className="w-full py-3 rounded-full bg-gradient-to-r from-[#D9468F] to-[#F59E0B] hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold text-sm transition"
             >
               {busyId === fundingCampaign.id
-                ? "Verifying Deposit in Cloud..."
-                : "Confirm Deposit & Activate Pool"}
+                ? "Activating Pool in Cloud..."
+                : "Confirm & Activate Relief Pool"}
             </button>
           </div>
         </div>

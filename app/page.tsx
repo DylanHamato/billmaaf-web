@@ -167,13 +167,13 @@ export default function Home() {
               </p>
               <div className="flex items-center justify-center gap-2">
                 <span className="px-3 py-1.5 rounded-full bg-white text-black text-[10px] font-extrabold tracking-tight">
-                  Reliance
+                  D2C Brands
                 </span>
                 <span className="px-3 py-1.5 rounded-full bg-white text-blue-900 text-[10px] font-extrabold tracking-tight">
-                  TATA
+                  CSR Teams
                 </span>
                 <span className="px-3 py-1.5 rounded-full bg-white text-sky-700 text-[10px] font-extrabold tracking-tight">
-                  Infosys
+                  Local Sponsors
                 </span>
               </div>
             </div>
